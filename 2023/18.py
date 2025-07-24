@@ -53,22 +53,31 @@ def addPoint(p, v):
 	return (p[0] + v[0], p[1] + v[1])
 
 def solve():
-	lines = readInput.yieldLines("test")
+	lines = readInput.yieldLines("18")
 	instructions = list(map(lineToInstruction, lines))
 	p1Ins = [(x, y) for (x, y, _) in instructions]
 	p2Ins = [hexToInst(x) for (_, _, x) in instructions]
 	p1(p1Ins)
 	p2(p2Ins)
 
-
-
 def p1(instructions):
 	pts = getCorners(instructions)
-	print(pts)
+	print(shoestring(pts) + edges(pts)/2 + 1)
 
 def p2(instructions):
 	pts = getCorners(instructions)
+	print(shoestring(pts) + edges(pts)/2 + 1)
 	
+def shoestring(pts):
+	sum1 = sum([pts[i][0] * pts[i+1][1] for i in range(len(pts)-1)])
+	sum2 = sum([pts[i][1] * pts[i+1][0] for i in range(len(pts)-1)])
+	return abs(sum2-sum1)/2
+
+def edges(pts):
+	return sum([dist(pts[i], pts[i+1]) for i in range(len(pts) - 1)])
+	
+def dist(p1, p2):
+	return abs(p1[0] - p2[0]) + abs(p1[1] - p2[1])
 
 if __name__ == "__main__":
 	solve()
