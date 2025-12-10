@@ -10,47 +10,127 @@ def solve(filename='24'):
         wire, val = line.split(': ')
         vals[wire] = int(val)
 
-    gates = []
+    xgates = []
+    ygates = []
+    zgates = []
+    gateDict = dict()
     for line in lines:
         line = line.strip()
         ins, out = line.split(' -> ')
         ins = ins.split()
-        gates.append((ins, out))
+        gateDict[out] = ins
+        if out.startswith('x'):
+            xgates.append(out)
+        if out.startswith('y'):
+            ygates.append(out)
+        if out.startswith('z'):
+            zgates.append(out)
 
-    p1(vals, gates)
-    p2(vals, gates)
+    xgates.sort()
+    ygates.sort()
+    zgates.sort()
+    p1(zgates, vals.copy(), gateDict.copy())
+    
+    gates = list(gateDict.keys())
+    gates.sort()
+    f = open('graph.gv', 'w')
+    f.write("digraph G {")
+    for gate in gates:
+        g1, fnc, g2 = gateDict[gate]
+        f.write(f"\t{g1} -> {fnc}{gate}\n")
+        f.write(f"\t{g2} -> {fnc}{gate}\n")
+        f.write(f"\t{fnc}{gate} -> {gate}\n")
+    f.write("}")
+    # p2(zgates, vals, gateDict)
 
-def p1(vals, gates):
-    while gates:
-        gate = gates.pop(0)
-        ins, out = gate
-        if ins[0] in vals and ins[2] in vals:
-            vals[out] = doOp(ins, vals)
-        else:
-            gates.append(gate)
 
-    zVals = [v for v in vals if v.startswith('z')]
-    zVals.sort()
-    zVals.reverse()
-    b = ''.join([str(vals[v]) for v in zVals])
-    print(int(b, 2))
+def calcZs(zgates, gates, vals):
+    for z in zgates:
+        calcVal(z, gates, vals)
 
-def p2(vals, gates):
-    xb, yb, zb = getBxyz(vals)
-    expectedVal = int(xb, 2) + int(yb, 2)
-    expectedVal = f'{expectedVal:b}'
-    for i, (v1, v2) in enumerate(zip(zb, expectedVal)):
-        if v1 != v2:
-            print(i, v1, v2)
+def calcVal(gate, gates, vals):
+    g1, fnc, g2 = gates[gate]
+    if g1 not in vals:
+        calcVal(g1, gates, vals)
+    if g2 not in vals:
+        calcVal(g2, gates, vals)
+    vals[gate] = doOp(gates[gate], vals)
 
-def getBxyz(vals):
-    bs = []
-    for c in 'xyz':
-        vs = [v for v in vals if v.startswith(c)]
-        vs.sort()
-        vs.reverse()
-        bs.append(''.join([str(vals[v]) for v in vs]))
-    return bs
+def arrToBinary(gates, vals):
+    gates.reverse()
+    s = ""
+    for v in gates:
+        s += str(vals[v])
+    gates.reverse()
+    return s
+
+def p1(zgates, vals, gateDict):
+    calcZs(zgates, gateDict, vals)
+    s = arrToBinary(zgates, vals)
+    print(int(s, 2)) 
+
+def p2(zgates, vals, gateDict):
+    zgates.sort()
+    zfirst = zgates[0]
+    zlast = zgates[-1]
+    zgates.pop(0)
+    zgates.pop()
+    wrongGates = []
+    wrongGates.extend(validatebase(zfirst, gateDict))
+    for z in zgates:
+        wrongGates.extend(validateAdder(z, vals, gateDict))
+    wrongGates.extend(validatecin(zlast, gateDict))
+    print(wrongGates)
+
+def validateAdder(zgate, vals, gateDict):
+    print(zgate)
+    wrongGates = []
+    g1, fnc, g2 = gateDict[zgate]
+    xval = f"x{zgate[1:]}"
+    yval = f"y{zgate[1:]}"
+    wrongGates.extend(validatebase(zgate, gateDict))
+    print(g1, fnc, g2)
+    print(xval, yval)
+    if gateDict[g1][0] in [xval, yval]:
+        inval = g1
+        cin = g2
+    else:
+        inval = g2
+        cin = g1
+    print(inval, cin)
+    print(gateDict[inval])
+    print(gateDict[cin])
+    if gateDict[inval][1] != "XOR":
+        wrongGates.append(inval)
+    if zgate == "z01":
+        wrongGates.extend(validatehalf(cin, gateDict))
+    else:
+        wrongGates.extend(validatecin(cin, gateDict))
+    return wrongGates
+
+def validatehalf(half, gateDict):
+    wrongGates = []
+    if gateDict[half][1] != "AND":
+        wrongGates.append(half)
+    return wrongGates
+
+def validatebase(zgate, gateDict):
+    wrongGates = []
+    if gateDict[zgate][1] != "XOR":
+        wrongGates.append(zgate)
+    return wrongGates
+
+def validatecin(cin, gateDict):
+    wrongGates = []
+    print(gateDict[cin])
+    if gateDict[cin][1] != "OR":
+        wrongGates.append(cin)
+    cin1, _, cin2 = gateDict[cin]
+    if gateDict[cin1][1] != "AND":
+        wrongGates.append(cin1)
+    if gateDict[cin2][1] != "AND":
+        wrongGates.append(cin2)
+    return wrongGates
 
 def doOp(ins, vals):
     v1 = ins[0]
@@ -68,3 +148,5 @@ if __name__ == '__main__':
         solve(sys.argv[1])
     else:
         solve()
+
+
