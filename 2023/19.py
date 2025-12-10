@@ -39,6 +39,17 @@ def applyAllRules(rating, rules, ruleKey):
 	else:
 		return applyAllRules(rating, rules, res[1])
 
+def applyRuleToRange(rule, range):
+	i = 0
+	if rule[i] == 'A':
+		return range
+	elif rule[i] == 'R':
+		return None 
+	elif '<' in rule[i]:
+		range1 = range.copy()
+		c, n = rule[i].split("<")
+		
+
 def solve():
 	lines = readInput.yieldLines("19")
 
@@ -56,6 +67,7 @@ def solve():
 		ratings.append(vals)
 	
 	p1(ratings, rules)
+	p2(rules)
 
 def p1(ratings, rules):
 	tot = 0
@@ -63,6 +75,10 @@ def p1(ratings, rules):
 		tot += applyAllRules(rating, rules, "in")
 
 	print(tot)
+
+def p2(rules):
+	possibleVals = ((1, 4000), (1, 4000), (1, 4000), (1, 4000))
+	print(rules)
 
 if __name__ == "__main__":
 	solve()
