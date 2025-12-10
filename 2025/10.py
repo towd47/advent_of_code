@@ -125,6 +125,12 @@ class Machine:
 		for index in indicies:
 			self.joltageGoal[index] -= min_val
 			if self.joltageGoal[index] == 0:
+				for index2 in indicies:
+					if index2 in groups:
+						groups[index2] = groups[index2] - groups[index]
+				del groups[index]
+		for index in list(groups.keys()):
+			if not groups[index]:
 				del groups[index]
 
 		return changed, min_val
@@ -138,7 +144,7 @@ class Machine:
 # 		reduce all by lowest, add value to count
 # 	- set only overlaps with one other
 # 		reduce by lowest, add value to count
-
+# 19685 too high
 
 lines = linesToList('10')
 tot = 0
@@ -147,6 +153,7 @@ for line in lines:
 	machine = Machine(line)
 	machine.pressButtons()
 	tot += machine.minToGoal()
+	print(machine.solveJoltage())
 	tot2 += machine.solveJoltage()
 print(tot)
 print(tot2)
