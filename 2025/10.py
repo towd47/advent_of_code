@@ -1,5 +1,6 @@
 from readInput import linesToList
 from heapq import heappush, heappop
+from collections import Counter
 
 class Machine:
 	def __init__(self, line):
@@ -14,7 +15,7 @@ class Machine:
 		self.goalState = tuple(stateList)
 		self.state = [False] * len(self.goalState)
 		joltage = vals[-1][1:-1].split(",")
-		self.joltageGoal = tuple([int(j) for j in joltage])
+		self.joltageGoal = [int(j) for j in joltage]
 		self.joltage = [0] * len(self.joltageGoal)
 		buttons = vals[1:-1]
 		self.buttons = []
@@ -22,16 +23,6 @@ class Machine:
 			vals = button[1:-1].split(",")
 			vals = [int(v) for v in vals]
 			self.buttons.append(tuple(vals))
-		buttonMap = {}
-		for button in self.buttons:
-			for v in button:
-				if v in buttonMap:
-					buttonMap[v] += 1
-				else:
-					buttonMap[v] = 1
-		self.buttonQueue = []
-		for button in buttonMap:
-			heappush(self.buttonQueue, (buttonMap[button], button))
 		self.visited_states = {}
 		self.visited_states[tuple(self.state)] = 0
 		self.visited_states_joltage = {}
@@ -64,99 +55,90 @@ class Machine:
 			return None
 		return self.visited_states[self.goalState]
 
-	def pressButtonsJoltage(self):
-		joltagesToCheck = []
-		heappush(joltagesToCheck, (self.distToGoal(self.joltage, 0), self.joltage))
-		while joltagesToCheck:
-			_, self.joltage = heappop(joltagesToCheck)
-			presses = self.visited_states_joltage[tuple(self.joltage)]
-			print(self.joltage, self.joltageGoal)
-			print(self.distToGoal(self.joltage, presses))
-			# if self.distToGoal(self.joltage, presses) < 3:
-			# 	input()
-
+	def solveJoltage(self):
+		groups = {}
+		for i in range(len(self.joltage)):
+			group = set()
 			for button in self.buttons:
-				joltage = self.pressButtonJoltage(button)
-				if tuple(joltage) in self.visited_states_joltage or not self.validJoltage(joltage):
-					continue
+				if i in button:
+					group.add(button)
+			groups[i] = group
 
-				self.visited_states_joltage[tuple(joltage)] = presses + 1
-				if tuple(joltage) == self.joltageGoal:
-					return
+		count = 0
+		changes = True
+		while changes and groups:
+			# print(groups)
+			# print(self.joltageGoal)
+			changes = False
+			changes = self.removeDuplicateSets(groups)
+			# print("*****")
+			# print(groups)
+			# print(self.joltageGoal)
+			if not changes:
+				changes, amt = self.findMostCommonAndReduce(groups)
+				count += amt
+				# print("*****")
+				# print(groups)
+				# print(self.joltageGoal)
+			# print(changes)
+		count = count + sum(self.joltageGoal)
+		# print("COUNT: ", count)
+		return count
 
-				heappush(joltagesToCheck, (self.distToGoal(joltage, presses), joltage))
-
-	def pressButtonJoltage(self, button):
-		joltage = self.joltage[:]
-		for b in button:
-			joltage[b] += 1
-		return joltage
-
-	def validJoltage(self, state):
-		for i, j in zip(state, self.joltageGoal):
-			if i > j:
-				return False
-		return True
-
-	def minToJoltage(self):
-		if self.joltageGoal not in self.visited_states_joltage:
-			return None
-		return self.visited_states_joltage[self.joltageGoal]
-
-	def pressButtonsJoltage2(self):
-		joltagesToCheck = []
-		heappush(joltagesToCheck, (self.visited_states_joltage[tuple(self.joltage)], self.joltage))
-		while joltagesToCheck and self.buttonQueue:
-			print(len(joltagesToCheck))
-			newStates = []
-			_, minButton = heappop(self.buttonQueue)
-			buttons = []
-			for button in self.buttons:
-				if minButton in button:
-					buttons.append(button)
-			print(minButton, buttons, self.joltageGoal)
-			while joltagesToCheck:
-				presses, self.joltage = heappop(joltagesToCheck)
-				states = self.generateStates(buttons, minButton)
-				newStates.extend(states)
-
-			joltagesToCheck = []
-			for i in range(30):
-				if not newStates:
+	def removeDuplicateSets(self, groups):
+		changed = False
+		i = 0
+		while i < len(groups) - 1:
+			keys = list(groups.keys())
+			deleted = False
+			for j in range(i+1, len(groups)):
+				s1 = groups[keys[i]]
+				s2 = groups[keys[j]]
+				if s1 == s2:
+					del groups[keys[i]]
+					self.joltageGoal[keys[i]] = 0
+					deleted = True
+					changed = True
 					break
-				heappush(joltagesToCheck, heappop(newStates))
+			if not deleted:
+				i += 1
+		return changed
 
-	def generateStates(self, buttons, pos):
-		states = {}
-		states[tuple(self.joltage)] = self.visited_states_joltage[tuple(self.joltage)]
-		statesToCheck = [self.joltage]
-		while statesToCheck:
-			state = statesToCheck.pop(0)
-			presses = states[tuple(state)]
-			for button in buttons:
-				newState = self.pressBJState(button, state)
-				if tuple(newState) in states or not self.validJoltage(newState):
-					continue
-				states[tuple(newState)] = presses + 1
-				statesToCheck.append(newState)
-		finished_states = []
-		for state in states:
-			if state[pos] == self.joltageGoal[pos]:
-				self.visited_states_joltage[state] = states[state]
-				heappush(finished_states, (states[state], list(state)))
-		return finished_states
+	def findMostCommonAndReduce(self, groups):
+		changed = False
+		sets = groups.values()
+		l = [x for xs in list(map(list, sets)) for x in xs]
+		counts = Counter(l)
+		mostCommonButton = counts.most_common(1)[0][0]
+		if counts.most_common(1)[0][1] == 1:
+			return changed, 0
 
-	def pressBJState(self, button, state):
-		joltage = state[:]
-		for b in button:
-			joltage[b] += 1
-		return joltage
+		changed = True
+		min_val = max(self.joltageGoal)
+		indicies = []
+		for index in groups:
+			group = groups[index]
+			if mostCommonButton in group:
+				indicies.append(index)
+		for index in indicies:
+			min_val = min(min_val, self.joltageGoal[index])
+		for index in indicies:
+			self.joltageGoal[index] -= min_val
+			if self.joltageGoal[index] == 0:
+				del groups[index]
 
-	def distToGoal(self, joltage, presses):
-		tot = 0
-		for i, j in zip(joltage, self.joltageGoal):
-			tot += j-i
-		return tot / len(joltage)
+		return changed, min_val
+
+# set reduction if
+# 	- a set is identical
+# 		remove one, they must have same values
+# 	- a set is a subset
+# 		remove subset and reduce by subset amount
+# 	- most overlapping set
+# 		reduce all by lowest, add value to count
+# 	- set only overlaps with one other
+# 		reduce by lowest, add value to count
+
 
 lines = linesToList('10')
 tot = 0
@@ -165,8 +147,7 @@ for line in lines:
 	machine = Machine(line)
 	machine.pressButtons()
 	tot += machine.minToGoal()
-	machine.pressButtonsJoltage()
-	tot2 += machine.minToJoltage()
+	tot2 += machine.solveJoltage()
 print(tot)
 print(tot2)
 	
