@@ -7,49 +7,35 @@ maxCols = len(lines[0]) - 1
 maxRows = len(lines) - 1
 
 treePoses = []
-rowPoses = {}
-colPoses = {}
 
 for row, line in enumerate(lines):
 	for col, val in enumerate(line):
 		if val == '#':
 			pos = (row, col)
 			treePoses.append(pos)
-			if row in rowPoses:
-				rowPoses[row].add(pos)
-			else:
-				rowPoses[row] = set()
-				rowPoses[row].add(pos)
-			if col in colPoses:
-				colPoses[col].add(pos)
-			else:
-				colPoses[col] = set()
-				colPoses[col].add(pos)
 
 treeSet = set(treePoses)
 
 squares = 0
-rectangles = 0
+rotatedSquares = 0
 
-for pos in treePoses:
+for i, pos in enumerate(treePoses):
 	row = pos[0]
 	col = pos[1]
-	rowPoses[row].remove(pos)
-	colPoses[col].remove(pos)
-	if row == maxRows or col == maxCols:
-		treeSet.remove(pos)
-		continue
-	
-	posesInRow = rowPoses[row]	
-	posesInCol = colPoses[col]
-	for v in posesInRow:
-		for v2 in posesInCol:
-			if (v2[0], v[1]) in treeSet:
-				rectangles += 1 
-				if v2[0] - row == v[1] - col:
-					squares += 1
-	print(squares)
+	for j, pos2 in enumerate(treePoses[i+1:]):
+		row2 = pos2[0]
+		col2 = pos2[1]
+		if col2 <= col:
+			continue
+		
+		p3 = (row2 + col2 - col, col2 - row2 + row)
+		p4 = (row + col2 - col, col - row2 + row)
+		if p3 in treeSet and p4 in treeSet:
+			rotatedSquares += 1
+			if row == row2:
+				squares += 1
 	treeSet.remove(pos)
 
 print(squares)
+print(rotatedSquares)
 
