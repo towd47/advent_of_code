@@ -1,6 +1,5 @@
 import readInput
 import cmdArgs
-import math
 
 lines = readInput.linesToList(cmdArgs.testFileOrDefault('6'))
 
