@@ -25,13 +25,13 @@ def startPosReduced(startPos):
 	avg = (iters + 1) / 2
 	res = int(neededIters * neededAvg - startPos + seedLen)
 	startPos = neededIters + res
-	return (startPos, neededIters)
+	return startPos
 
 def getBasePoses(startPos, length):
 	poses = []
 	for pos in range(startPos, startPos + length):
 		while pos > seedLen:
-			pos = startPosReduced(pos)[0]
+			pos = startPosReduced(pos)
 		poses.append(pos)
 	return poses
 
